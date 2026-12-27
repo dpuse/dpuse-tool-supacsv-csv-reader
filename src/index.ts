@@ -3,9 +3,9 @@ import { parse as parseStreamRows } from 'supacsv/stream';
 import { parse as parseTextRows } from 'supacsv/sync';
 
 // ── DPUse Framework
-import { constructIssueCollector, constructTextDecoder, countReplacementCharacters } from '@dpuse/dpuse-shared';
-import { getValueDelimiterCharacter, parseDelimitedPreview } from '@dpuse/dpuse-shared';
+import { loadReaderShared } from '@dpuse/dpuse-shared';
 import type {
+    AuditStreamOptions,
     ParsedRecord,
     ParsedRecordsChunk,
     ParsePreviewOptions,
@@ -14,10 +14,13 @@ import type {
     ParseStreamOptions,
     ParseStreamSummary,
     SampleIssue,
+    StreamAudit,
     TextDecoderLike,
     ToolConfig,
     ValueDelimiterId
 } from '@dpuse/dpuse-shared';
+import { constructIssueCollector, constructTextDecoder, countReplacementCharacters } from '@dpuse/dpuse-shared';
+import { getValueDelimiterCharacter, parseDelimitedPreview } from '@dpuse/dpuse-shared';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -151,6 +154,16 @@ export class Tool implements ParserInterface {
         // The choice of delimiter is shared, so every parser makes it the same way.
         const decoder = await constructTextDecoder(options.encodingId, this.toolConfigs);
         return await parseDelimitedPreview(bytes, options, decoder, ({ text }, delimiter, isComplete) => Promise.resolve(parseTextWithDelimiter(text, delimiter, isComplete)));
+    }
+
+    /**
+     * Audit stream. Reads the records as 'parseStream' does and audits their values with the shared reader library,
+     * 'dpuse-reader-shared', so no record is handed over to be audited. Yields the number of records in each chunk
+     * once it is audited, and returns the audit for the caller to complete.
+     */
+    async *auditStream(stream: ReadableStream<Uint8Array>, options: AuditStreamOptions): AsyncGenerator<{ recordCount: number }, StreamAudit, undefined> {
+        const { auditParsedStream } = await loadReaderShared(this.toolConfigs);
+        return yield* auditParsedStream(this.parseStream(stream, options), options.hasHeaders);
     }
 }
 
