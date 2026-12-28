@@ -17,6 +17,10 @@
         "dataFormatIds": [
             "dtv"
         ],
+        "delimitedTextSettingIds": [
+            "recordLimit",
+            "skippedLines"
+        ],
         "disallowedValueDelimiterCharacters": [
             "\n",
             "\r",
@@ -25,5 +29,5 @@
     },
     "statusId": "alpha",
     "typeId": "tool",
-    "version": "1.0.107"
+    "version": "1.0.108"
 }

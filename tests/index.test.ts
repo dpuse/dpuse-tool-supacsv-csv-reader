@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // ── Local Framework
+import { DEFAULT_DELIMITED_TEXT_READING_CONFIG } from '@dpuse/dpuse-shared';
 import { Tool } from '@/index';
 import type { AuditStreamOptions, CompleteStreamAuditOptions, ParsedRecordsChunk, ParseStreamOptions, ParseStreamSummary } from '@dpuse/dpuse-shared';
 import { constructOtherValueDelimiterId, constructTextDecoder, loadReaderShared } from '@dpuse/dpuse-shared';
@@ -524,6 +525,61 @@ describe('Tool', () => {
 
             await expect(parsing.next()).rejects.toThrow('Stopped.');
             expect(cancel).toHaveBeenCalled();
+        });
+    });
+
+    describe('reading settings', () => {
+        it('leaves out the lines to skip at the start, in a stream and in a preview', async () => {
+            const delimitedTextReadingConfig = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, skippedLineCount: 2 };
+
+            const { chunks } = await readParse(streamOf('title\n\na,b\n1,2\n'), buildStreamOptions({ delimitedTextReadingConfig }));
+            const bytes = new TextEncoder().encode('title\n\na;b\n1;2\n');
+            const preview = await new Tool(TOOL_CONFIGS).parsePreview(bytes, {
+                dataFormatId: 'dtv',
+                delimitedTextReadingConfig,
+                encodingId: 'utf-8',
+                isComplete: true,
+                valueDelimiterIds: [',', ';']
+            });
+
+            const expectedRecords = [
+                ['a', 'b'],
+                ['1', '2']
+            ];
+            expect(chunks.flatMap((chunk) => chunk.records)).toEqual(expectedRecords);
+            expect(preview).toMatchObject({ parsedRecords: expectedRecords, valueDelimiterId: ';' });
+        });
+
+        it('stops at the record limit and says the item was not read whole', async () => {
+            const delimitedTextReadingConfig = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, recordLimit: 2 };
+
+            const { chunks, summary } = await readParse(streamOf('a,b\n1,2\n3,4\n5,6\n'), buildStreamOptions({ delimitedTextReadingConfig }));
+
+            expect(chunks.flatMap((chunk) => chunk.records)).toEqual([
+                ['a', 'b'],
+                ['1', '2']
+            ]);
+            expect(summary).toMatchObject({ isComplete: false, recordCount: 2 });
+        });
+
+        it('keeps the last record of a preview that stopped at the record limit, and reads a whole item as complete', async () => {
+            const delimitedTextReadingConfig = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, recordLimit: 2 };
+            const bytes = new TextEncoder().encode('a,b\n1,2\n3,');
+
+            const preview = await new Tool(TOOL_CONFIGS).parsePreview(bytes, {
+                dataFormatId: 'dtv',
+                delimitedTextReadingConfig,
+                encodingId: 'utf-8',
+                isComplete: false,
+                valueDelimiterIds: [',']
+            });
+            const { summary } = await readParse(streamOf('a,b\n'), buildStreamOptions({ delimitedTextReadingConfig }));
+
+            expect(preview.parsedRecords).toEqual([
+                ['a', 'b'],
+                ['1', '2']
+            ]);
+            expect(summary.isComplete).toBeUndefined();
         });
     });
 

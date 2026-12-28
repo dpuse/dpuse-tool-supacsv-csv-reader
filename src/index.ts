@@ -3,9 +3,11 @@ import { parse as parseStreamRows } from 'supacsv/stream';
 import { parse as parseTextRows } from 'supacsv/sync';
 
 // ── DPUse Framework
+import { DEFAULT_DELIMITED_TEXT_READING_CONFIG } from '@dpuse/dpuse-shared';
 import { loadReaderShared } from '@dpuse/dpuse-shared';
 import type {
     AuditStreamOptions,
+    DelimitedTextReadingConfig,
     ParsedRecord,
     ParsedRecordsChunk,
     ParsePreviewOptions,
@@ -116,7 +118,14 @@ export class Tool implements ParserInterface {
                 recordCount++;
             };
             handover = constructHandover();
-            const parseOptions = { ...PARSE_OPTIONS, delimiter: getValueDelimiterCharacter(options.valueDelimiterId), newline: lineEnding };
+            const readingConfig = options.delimitedTextReadingConfig ?? DEFAULT_DELIMITED_TEXT_READING_CONFIG;
+            const { recordLimit } = readingConfig;
+            const parseOptions = {
+                ...PARSE_OPTIONS,
+                ...constructReadingOptions(readingConfig),
+                delimiter: getValueDelimiterCharacter(options.valueDelimiterId),
+                newline: lineEnding
+            };
             const heldPieces = holdPieces(readPieces, handover, () => records.length >= recordsPerChunk);
             void parseStreamRows<ParsedRecord>(heldPieces, parseOptions, addRecord).then(handover.finish).catch(handover.fail);
             while (!handover.state.isFinished) {
@@ -128,10 +137,14 @@ export class Tool implements ParserInterface {
 
             const hasText = pieceCounts.lastCharacterCode !== undefined;
             const isLineEndingLast = pieceCounts.lastCharacterCode === LINE_FEED || pieceCounts.lastCharacterCode === CARRIAGE_RETURN;
+            // supacsv stops at the record limit part way through the piece it was handed, so the lines and bytes
+            // counted then are those of the pieces handed over, which run a little past the last record.
+            const isLimitReached = recordLimit !== undefined && recordCount >= recordLimit;
             return {
                 byteCount: pieceCounts.byteCount,
                 commentLineCount: 0,
                 emptyLineCount: isLineEndingLast ? 1 : 0,
+                ...(isLimitReached && { isComplete: false }),
                 lineCount: hasText ? pieceCounts.lineEndingCount + 1 : 0,
                 nonUniformRecordCount,
                 recordCount,
@@ -153,7 +166,10 @@ export class Tool implements ParserInterface {
     async parsePreview(bytes: Uint8Array, options: ParsePreviewOptions): Promise<ParsePreviewResult> {
         // The choice of delimiter is shared, so every parser makes it the same way.
         const decoder = await constructTextDecoder(options.encodingId, this.toolConfigs);
-        return await parseDelimitedPreview(bytes, options, decoder, ({ text }, delimiter, isComplete) => Promise.resolve(parseTextWithDelimiter(text, delimiter, isComplete)));
+        const readingConfig = options.delimitedTextReadingConfig ?? DEFAULT_DELIMITED_TEXT_READING_CONFIG;
+        return await parseDelimitedPreview(bytes, options, decoder, ({ text }, delimiter, isComplete) =>
+            Promise.resolve(parseTextWithDelimiter(text, delimiter, isComplete, readingConfig))
+        );
     }
 
     /**
@@ -168,6 +184,12 @@ export class Tool implements ParserInterface {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The settings the user chose that supacsv takes: the lines to leave out at the start, and the record limit. 'limit' is
+// left out with no limit, because the option does not take undefined.
+function constructReadingOptions(readingConfig: DelimitedTextReadingConfig): { limit?: number; skip: number } {
+    return { skip: readingConfig.skippedLineCount, ...(readingConfig.recordLimit !== undefined && { limit: readingConfig.recordLimit }) };
+}
 
 // Hands the stream's bytes to supacsv a slice at a time, counting the line endings in them. A line ending is a line
 // feed, or a carriage return not followed by one, so '\r\n' counts once. A slice is a view, not a copy.
@@ -356,11 +378,18 @@ function* takeChunks(records: ParsedRecord[], recordsPerChunk: number, abortSign
 // A preview cut short can stop part way through its last record, so that record is left out. Otherwise a preview of the
 // first 64 KB would count one record more than the same text read again, which ends at its last line ending. A record
 // cut inside a quoted value runs to the end of the text, so it is the last record either way. supacsv reports no
-// problems, so a preview never has issues.
-function parseTextWithDelimiter(text: string, delimiter: ValueDelimiterId, isComplete: boolean): { issues: SampleIssue[]; records: ParsedRecord[] } {
+// problems, so a preview never has issues. A read that stopped at the record limit stopped before the cut, so its last
+// record was read to its end and is kept.
+function parseTextWithDelimiter(
+    text: string,
+    delimiter: ValueDelimiterId,
+    isComplete: boolean,
+    readingConfig: DelimitedTextReadingConfig
+): { issues: SampleIssue[]; records: ParsedRecord[] } {
     if (text === '') return { issues: [], records: [] };
-    const rows = parseTextRows<string[]>(text, { ...PARSE_OPTIONS, delimiter: getValueDelimiterCharacter(delimiter) });
+    const rows = parseTextRows<string[]>(text, { ...PARSE_OPTIONS, ...constructReadingOptions(readingConfig), delimiter: getValueDelimiterCharacter(delimiter) });
     const isCut = !isComplete && !text.endsWith('\n') && !text.endsWith('\r');
-    if (isCut) rows.pop();
+    const isLimitReached = readingConfig.recordLimit !== undefined && rows.length >= readingConfig.recordLimit;
+    if (isCut && !isLimitReached) rows.pop();
     return { issues: [], records: rows.map((values) => values.map((value) => (value === '' ? null : value))) };
 }
