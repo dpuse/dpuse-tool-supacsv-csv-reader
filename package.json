@@ -1,5 +1,5 @@
 {
-    "name": "@dpuse/dpuse-tool-supacsv-parser",
+    "name": "@dpuse/dpuse-tool-supacsv-csv-reader",
     "version": "1.0.108",
     "private": false,
     "description": "...",
@@ -9,18 +9,18 @@
     "sideEffects": false,
     "homepage": "https://www.dpuse.app",
     "bugs": {
-        "url": "https://github.com/dpuse/dpuse-tool-supacsv-parser/issues"
+        "url": "https://github.com/dpuse/dpuse-tool-supacsv-csv-reader/issues"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/dpuse/dpuse-tool-supacsv-parser.git"
+        "url": "git+https://github.com/dpuse/dpuse-tool-supacsv-csv-reader.git"
     },
-    "module": "./dist/dpuse-tool-supacsv-parser.es.js",
+    "module": "./dist/dpuse-tool-supacsv-csv-reader.es.js",
     "types": "./dist/types/src/index.d.ts",
     "exports": {
         ".": {
             "types": "./dist/types/src/index.d.ts",
-            "import": "./dist/dpuse-tool-supacsv-parser.es.js"
+            "import": "./dist/dpuse-tool-supacsv-csv-reader.es.js"
         }
     },
     "files": [

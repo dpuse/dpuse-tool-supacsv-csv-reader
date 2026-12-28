@@ -1,7 +1,7 @@
 {
-    "id": "dpuse-tool-supacsv-parser",
+    "id": "dpuse-tool-supacsv-csv-reader",
     "label": {
-        "en": "Supacsv CSV Parser"
+        "en": "Supacsv CSV Reader"
     },
     "description": {
         "en": "..."

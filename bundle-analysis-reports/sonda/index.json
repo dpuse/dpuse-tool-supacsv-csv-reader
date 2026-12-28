@@ -24,11 +24,11 @@
       "uncompressed": 18745,
       "gzip": 434,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-supacsv-parser.es.js"
+      "parent": "dist/dpuse-tool-supacsv-csv-reader.es.js"
     },
     {
       "kind": "asset",
-      "name": "dist/dpuse-tool-supacsv-parser.es.js",
+      "name": "dist/dpuse-tool-supacsv-csv-reader.es.js",
       "type": "script",
       "uncompressed": 178694,
       "gzip": 44312,
@@ -49,7 +49,7 @@
       "uncompressed": 27844,
       "gzip": 6324,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-supacsv-parser.es.js"
+      "parent": "dist/dpuse-tool-supacsv-csv-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -73,7 +73,7 @@
       "uncompressed": 104504,
       "gzip": 29156,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-supacsv-parser.es.js"
+      "parent": "dist/dpuse-tool-supacsv-csv-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -90,7 +90,7 @@
       "uncompressed": 1898,
       "gzip": 820,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-supacsv-parser.es.js"
+      "parent": "dist/dpuse-tool-supacsv-csv-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -107,7 +107,7 @@
       "uncompressed": 20022,
       "gzip": 5397,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-supacsv-parser.es.js"
+      "parent": "dist/dpuse-tool-supacsv-csv-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -145,13 +145,13 @@
       "uncompressed": 5681,
       "gzip": 2180,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-supacsv-parser.es.js"
+      "parent": "dist/dpuse-tool-supacsv-csv-reader.es.js"
     }
   ],
   "connections": [
     {
       "kind": "entrypoint",
-      "source": "dist/dpuse-tool-supacsv-parser.es.js",
+      "source": "dist/dpuse-tool-supacsv-csv-reader.es.js",
       "target": "src/index.ts",
       "original": null
     }
